@@ -49,6 +49,9 @@ small{font-size:14px;color:var(--mute);display:block}
 #days{font-size:20px;margin-bottom:6px}
 #msg{min-height:3.2em;margin:0;font-size:17px;white-space:pre-line}
 #say{min-height:3.1em;display:flex;align-items:flex-end;justify-content:center;margin:0;font:26px/1.5 "Kalam","Nanum Pen Script",var(--serif);color:#ffc9d3;text-wrap:balance}
+#say.roomy{min-height:172px}
+#say.roomy span{font-size:21px;line-height:1.55;white-space:pre-line}
+.hush #say.roomy span{font-size:30px}
 #say span{animation:sayIn .5s both,sayOut 1s 29s forwards}   /* 누른 문장은 30초 동안 보인다 */
 @keyframes sayIn{from{opacity:0;transform:translateY(16px)}}
 @keyframes sayOut{to{opacity:0;transform:translateY(-12px)}}
@@ -200,6 +203,7 @@ const receive=async code=>{
   else target=new Date(d.at).getTime();           // +09:00이 붙어 있어 어느 나라에서든 한국 시간 기준
   const midnight=d.at.slice(11,16)==='00:00', word=midnight?'한국 시간 자정':'약속한 시각', T=new Date(target);
   const says=Array.isArray(d.n)?d.n:[], full=Math.max(says.length,5);
+  $('say').classList.toggle('roomy',says.some(x=>x.length>45));   // 긴 문장이 있으면 자리를 미리 비워 봉투가 밀리지 않게 한다
   const abroad=T.getTimezoneOffset()!==-540;
   const info=(midnight?'한국 시간 자정에 열려요':'시간이 되면 열려요')+(abroad?`\n이곳 시간으로는 ${T.getMonth()+1}월 ${T.getDate()}일 ${pad(T.getHours())}:${pad(T.getMinutes())}`:'');
   let tries=+store.get(triesK)||0, phase='sealed', timer;
