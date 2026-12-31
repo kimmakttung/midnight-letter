@@ -179,7 +179,16 @@ const decode=t=>{const b=atob(t.replace(/-/g,'+').replace(/_/g,'/'));let s='';fo
 const pipe=async(bytes,t)=>new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(t)).arrayBuffer());
 const xor=u=>u.map((x,i)=>x^KEY[i%8]);
 const pack=async o=>{try{const u=xor(await pipe(new TextEncoder().encode(JSON.stringify(o)),new CompressionStream('deflate-raw')));let b='';for(const x of u)b+=String.fromCharCode(x);return 'z.'+btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')}catch{return encode(o)}};
-const unpack=async t=>{if(!t.startsWith('z.'))return decode(t);const b=atob(t.slice(2).replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(await pipe(xor(Uint8Array.from(b,c=>c.charCodeAt(0))),new DecompressionStream('deflate-raw'))))};
+/* 짧은 링크 "s.파일이름.열쇠": 암호화된 파일(AES-GCM)을 받아 이 기기에서 푼다. 열쇠는 서버로 가지 않는다 */
+const b64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const fetchLetter=async t=>{
+  const [,name,key]=t.split('.');if(!/^[a-z0-9]+$/.test(name))throw 0;
+  let u;try{const res=await fetch('l/'+name+'.bin',{cache:'no-cache'});if(!res.ok)throw 0;u=new Uint8Array(await res.arrayBuffer())}catch{throw 'net'}
+  const k=await crypto.subtle.importKey('raw',b64(key),'AES-GCM',false,['decrypt']);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12));
+  return JSON.parse(new TextDecoder().decode(await pipe(new Uint8Array(plain),new DecompressionStream('deflate-raw'))));
+};
+const unpack=async t=>{if(t.startsWith('s.'))return fetchLetter(t);if(!t.startsWith('z.'))return decode(t);const b=atob(t.slice(2).replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(await pipe(xor(Uint8Array.from(b,c=>c.charCodeAt(0))),new DecompressionStream('deflate-raw'))))};
 
 /* 별 */
 const st=$('stars');
@@ -222,7 +231,7 @@ const fireworks=(words,floor)=>{
 };
 
 const receive=async code=>{
-  let d;try{d=await unpack(code);if(!d.b||!d.at)throw 0}catch{$('sealed').hidden=false;$('env').hidden=$('clock').hidden=true;$('title').textContent='편지를 읽을 수 없어요';$('msg').textContent='링크가 중간에 잘렸을 수 있어요. 보낸 사람에게 다시 받아 주세요.';return}
+  let d;try{d=await unpack(code);if(!d.b||!d.at)throw 0}catch(err){$('sealed').hidden=false;$('env').hidden=$('clock').hidden=true;$('title').textContent='편지를 읽을 수 없어요';$('msg').textContent=err==='net'?'편지를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.':'링크가 중간에 잘렸을 수 있어요. 보낸 사람에게 다시 받아 주세요.';return}
   const id=(test?'test:':'letter:')+d.id, triesK=id+':tries', openK=id+':open', atK=id+':at';
   let target;
   if(test){target=+store.get(atK);if(!target){target=Date.now()+10000;store.set(atK,target)}}
