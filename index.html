@@ -18,6 +18,7 @@ body{margin:0;background:linear-gradient(var(--night) 35%,var(--dusk)) fixed var
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
 main{position:relative;max-width:620px;margin:auto;padding:max(28px,env(safe-area-inset-top)) 20px 48px}
 h1{font-size:clamp(30px,8vw,42px);line-height:1.25;margin:0;font-weight:700;text-wrap:balance}
+h1.long{font-size:clamp(25px,6.8vw,34px)}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:48px;border-radius:8px;border:1px solid #ffffff55;background:none;padding:10px 20px}
 button.main{background:var(--seal);border-color:var(--seal);color:#fff;font-weight:700}
@@ -184,8 +185,8 @@ const receive=async code=>{
   const abroad=T.getTimezoneOffset()!==-540;
   const info=(midnight?'한국 시간 자정에 열려요':'시간이 되면 열려요')+(abroad?`\n이곳 시간으로는 ${T.getMonth()+1}월 ${T.getDate()}일 ${pad(T.getHours())}:${pad(T.getMinutes())}`:'');
   let tries=+store.get(triesK)||0, phase='sealed', timer;
-  document.title=`${d.t}에게 온 편지`;
-  $('test').hidden=!test;$('title').textContent=`${d.t}에게 온 새해 편지`;$('envName').textContent=`${d.t}에게`;
+  const head=d.h||`${d.t}에게 온 새해 편지`;document.title=head;
+  $('test').hidden=!test;$('title').textContent=head;$('title').classList.toggle('long',head.length>22);$('envName').textContent=`${d.t}에게`;
   $('msg').textContent=info;
   const lift=()=>$('env').style.setProperty('--lift',Math.min(tries/full,1)*58+'deg');lift();
 
