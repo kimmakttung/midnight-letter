@@ -51,7 +51,8 @@ small{font-size:14px;color:var(--mute);display:block}
 #say{min-height:3.1em;display:flex;align-items:flex-end;justify-content:center;margin:0;font:26px/1.5 "Kalam","Nanum Pen Script",var(--serif);color:#ffc9d3;text-wrap:balance}
 #say.roomy{min-height:172px}
 #say.roomy span{font-size:21px;line-height:1.55;white-space:pre-line}
-.hush #say.roomy span{font-size:30px}
+.hush #say.roomy{height:172px}
+.hush #say.roomy span,.hush #say span{font-size:24px;line-height:1.6;white-space:pre-line}   /* 길면 숨은 제목 자리로 위쪽으로 늘어난다 */
 #say span{animation:sayIn .5s both,sayOut 1s 29s forwards}   /* 누른 문장은 30초 동안 보인다 */
 @keyframes sayIn{from{opacity:0;transform:translateY(16px)}}
 @keyframes sayOut{to{opacity:0;transform:translateY(-12px)}}
@@ -76,8 +77,13 @@ small{font-size:14px;color:var(--mute);display:block}
 /* 장난 → 진심 전환 */
 #veil{position:fixed;inset:0;background:#0b0711;opacity:0;pointer-events:none;transition:opacity 2s}
 #veil.on{opacity:.72}
-#title,#sealed>div,#msg{transition:opacity 1.6s}
-.hush #title,.hush>div,.hush #msg{opacity:0}
+#title,#clock,#days,#msg{transition:opacity 1.6s}
+.party #title{opacity:0;transition-duration:.4s}
+.hush #title,.hush #clock,.hush #days,.hush #msg{opacity:0}
+#sealed>div{position:relative}
+#unseal{position:absolute;left:50%;top:0;transform:translateX(-50%);width:max-content;max-width:84vw;min-height:58px;padding:12px 30px;border-radius:30px;font:24px/1.4 "Kalam","Nanum Pen Script",var(--serif);animation:sayFade 1.6s both}
+@keyframes sayFade{from{opacity:0}}
+#dedication{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;margin:0;font:28px/1.7 "Kalam","Nanum Pen Script",var(--serif);color:var(--paper);white-space:pre-line;text-wrap:balance;animation:true 7s ease-in-out both}
 .hush #say{font-size:30px;color:var(--paper)}
 .hush #say span{animation:true 3.8s ease-in-out both}
 @keyframes true{0%,100%{opacity:0}28%,76%{opacity:1}}
@@ -143,9 +149,11 @@ small{font-size:14px;color:var(--mute);display:block}
       <span class="name" id="envName"></span>
       <span class="flap"><svg viewBox="0 0 340 136" preserveAspectRatio="none" aria-hidden="true"><path d="M6 0H334Q343 2 334 10L188 128Q170 142 152 128L6 10Q-3 2 6 0Z" fill="#d5b1b0"/><path d="M4 9 152 128Q170 142 188 128L336 9" stroke="#b98b90" stroke-width="2" fill="none"/></svg><svg class="wax" viewBox="0 0 68 68" aria-hidden="true"><path d="M34 3c8-1 12 4 18 7s11 8 11 15 3 12 0 19-8 10-14 14-11 7-18 6-13-2-18-7S4 46 4 38 2 23 7 16 17 5 34 3Z" fill="#a3213a"/><circle cx="34" cy="34" r="21" fill="#8b1830"/><path d="M34 46C22 37 22 26 29 26q4 0 5 5 1-5 5-5c7 0 7 11-5 20Z" fill="#c8435b"/></svg></span>
     </button>
-    <div><div id="days" hidden></div><div id="clock" role="timer">00:00:00</div></div>
+    <div><div id="days" hidden></div><div id="clock" role="timer">00:00:00</div><button class="main" id="unseal" hidden></button></div>
     <p id="msg" role="status"></p>
   </section>
+
+  <p id="dedication" hidden></p>
 
   <article id="letter" hidden>
     <div class="sheet"><p id="lTo"></p><p id="lBody"></p><p id="lFrom"></p><p id="lPs"></p></div>
@@ -178,20 +186,38 @@ const st=$('stars');
 const stars=()=>{const r=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;st.width=w*r;st.height=h*r;const c=st.getContext('2d');c.scale(r,r);let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<90;i++){c.globalAlpha=.25+rnd()*.6;c.fillStyle='#f3e6ea';c.beginPath();c.arc(rnd()*w,rnd()*h*.75,.5+rnd()*1.1,0,7);c.fill()}};
 stars();addEventListener('resize',stars);
 
-/* 폭죽 */
-const fireworks=()=>{
+/* 폭죽. words가 있으면 불꽃이 차례로 글자를 그린다 */
+const SPAN=4700;   // 글자 하나가 터지고 다음 글자가 오를 때까지
+const fireworks=(words,floor)=>{
   if(calm)return;
   const cv=$('fx'),c=cv.getContext('2d'),r=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;
   cv.width=w*r;cv.height=h*r;c.scale(r,r);
-  const cols=['#ff8fa3','#fbf6f3','#e0425f','#c9a5e0','#ffc9b8'],P=[];
-  const burst=(x,y)=>{for(let i=0;i<60;i++){const a=Math.random()*6.28,v=2+Math.random()*6;P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,l:1,c:cols[i%5],s:3+Math.random()*4,a})}};
-  const t0=performance.now();let n=0,last=t0;
+  const cols=['#ff8fa3','#fbf6f3','#ff5c7a','#d9b8f0','#ffc9b8'],P=[],busy=words.length?.5:1;
+  const burst=(x,y)=>{for(let i=0;i<60*busy;i++){const a=Math.random()*6.28,v=2+Math.random()*6;P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,l:1,c:cols[i%5],s:3+Math.random()*4,a})}};
+  const cx=w/2,cy=Math.max(110,floor*.52);
+  const W=words.map((text,i)=>{
+    const lines=text.split('\n'),o=document.createElement('canvas');o.width=Math.ceil(w);o.height=Math.ceil(floor);
+    const k=o.getContext('2d',{willReadFrequently:true}),font=z=>`900 ${z}px "Arial Black",Roboto,system-ui,sans-serif`;
+    let z=100;k.font=font(z);z=Math.min(z*Math.min(w-36,560)/Math.max(...lines.map(l=>k.measureText(l).width)),(floor-50)/lines.length/1.05,150);
+    k.font=font(z);k.textAlign='center';k.textBaseline='middle';lines.forEach((l,j)=>k.fillText(l,cx,cy+(j-(lines.length-1)/2)*z*1.08));
+    const d=k.getImageData(0,0,o.width,o.height).data,g=Math.max(3,z/15),pts=[];
+    for(let y=0;y<o.height;y+=g)for(let x=0;x<o.width;x+=g)if(d[(Math.floor(y)*o.width+Math.floor(x))*4+3]>120)pts.push({x:x+(Math.random()-.5)*g*.55,y:y+(Math.random()-.5)*g*.55,s:g*(.55+Math.random()*.4),c:cols[Math.floor(Math.random()*5)],f:Math.random()*6.28,dx:(Math.random()-.5)*70,dy:30+Math.random()*90,q:.75+Math.random()*.25});
+    return{t:i*SPAN,pts};
+  });
+  const end=words.length?words.length*SPAN+900:6000,last0=words.length?end-2600:2700,t0=performance.now();let n=0,last=t0;
   const step=t=>{
-    const k=Math.min((t-last)/16.7,3);last=t;
-    while(n<8&&t-t0>n*380){burst(w*(.15+Math.random()*.7),h*(.12+Math.random()*.35));n++}
+    const k=Math.min((t-last)/16.7,3),T=t-t0;last=t;
+    while(n*(words.length?650:380)<Math.min(T,last0)){burst(w*(.1+Math.random()*.8),h*(words.length?.5+Math.random()*.35:.12+Math.random()*.35));n++}
     c.clearRect(0,0,w,h);
-    for(const p of P){p.vx*=.98**k;p.vy=p.vy*.98**k+.09*k;p.x+=p.vx*k;p.y+=p.vy*k;p.a+=.12*k;p.l-=.0095*k;if(p.l<=0)continue;c.save();c.globalAlpha=Math.min(1,p.l*2);c.translate(p.x,p.y);c.rotate(p.a);c.fillStyle=p.c;c.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);c.restore()}
-    if(t-t0<6000)requestAnimationFrame(step);else c.clearRect(0,0,w,h);
+    for(let i=P.length;i--;){const p=P[i];p.vx*=.98**k;p.vy=p.vy*.98**k+.09*k;p.x+=p.vx*k;p.y+=p.vy*k;p.a+=.12*k;p.l-=.0095*k;if(p.l<=0){P.splice(i,1);continue}c.save();c.globalAlpha=Math.min(1,p.l*2);c.translate(p.x,p.y);c.rotate(p.a);c.fillStyle=p.c;c.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);c.restore()}
+    for(const o of W){
+      const u=T-o.t;if(u<0||u>5200)continue;
+      if(u<650){const e=1-(1-u/650)**2,y=h+(cy-h)*e;c.fillStyle='#fbf6f3';for(let i=0;i<9;i++){c.globalAlpha=1-i/9;c.fillRect(cx-1.5,y+i*8,3,7)}continue}   // 쏘아 올리는 불꽃
+      const g=Math.max(0,(u-3700)/1500);
+      for(const p of o.pts){const e=1-(1-Math.min(1,(u-650)/(900*p.q)))**3;c.globalAlpha=(1-g)*(.88+.12*Math.sin(u/110+p.f));c.fillStyle=p.c;c.beginPath();c.arc(cx+(p.x-cx)*e+p.dx*g,cy+(p.y-cy)*e+p.dy*g*g,p.s/2,0,7);c.fill()}
+    }
+    c.globalAlpha=1;
+    if(T<end)requestAnimationFrame(step);else c.clearRect(0,0,w,h);
   };requestAnimationFrame(step);
 };
 
@@ -222,17 +248,24 @@ const receive=async code=>{
   const unlock=async()=>{
     phase='opening';clearTimeout(timer);$('days').hidden=true;$('clock').textContent='00:00:00';$('msg').textContent='이제 열려요';$('say').replaceChildren();
     const e=$('env');e.classList.remove('shake');
-    fireworks();await wait(3900);
+    const words=d.at.slice(4,10)==='-01-01'?['HAPPY\nNEW YEAR',d.at.slice(0,4)]:[];
+    if(words.length)$('sealed').classList.add('party');
+    scrollTo(0,0);fireworks(words,e.getBoundingClientRect().top);
+    if(calm)for(const x of words){const el=document.createElement('span');el.textContent=x.replace('\n',' ');$('say').replaceChildren(el);await new Promise(r=>setTimeout(r,2500))}
+    await wait(words.length?words.length*SPAN+500:3900);$('say').replaceChildren();
     // 폭죽이 잦아들면 조용해지고, 진심을 한 줄씩 보여 준 뒤 천천히 연다
     $('veil').classList.add('on');$('sealed').classList.add('hush');await wait(1700);
-    for(const line of Array.isArray(d.m)?d.m:[]){const el=document.createElement('span');el.textContent=line;$('say').replaceChildren(el);await new Promise(r=>setTimeout(r,3900))}
+    for(const line of Array.isArray(d.m)?d.m:[]){const el=document.createElement('span');el.textContent=line;const ms=3500+line.length*60;el.style.animationDuration=ms+'ms';$('say').replaceChildren(el);await new Promise(r=>setTimeout(r,ms+200))}
     $('say').replaceChildren();
+    if(d.k){const u=$('unseal');u.textContent=d.k;u.hidden=false;await new Promise(r=>{u.onclick=r});u.hidden=true}
     e.classList.add('crack');await wait(1000);e.classList.add('open');await wait(1900);e.classList.add('rise');await wait(2000);
-    $('sealed').classList.add('gone');await wait(600);$('veil').classList.remove('on');show(true);
+    $('sealed').classList.add('gone');await wait(600);
+    if(d.o){$('sealed').hidden=true;$('dedication').textContent=d.o;$('dedication').hidden=false;await new Promise(r=>setTimeout(r,7000));$('dedication').hidden=true}
+    $('veil').classList.remove('on');show(true);
   };
   const tick=()=>{
     if(phase!=='sealed')return;clearTimeout(timer);
-    const left=target-Date.now();if(left<=0)return void unlock();
+    const left=target-Date.now();if(left<=0){if(!document.hidden)unlock();return}   // 화면을 보고 있을 때 시작한다
     const s=Math.ceil(left/1000),days=Math.floor(s/86400),r=s%86400;
     $('days').hidden=!days;$('days').textContent=`${days}일`;
     $('clock').textContent=[r/3600,r%3600/60,r%60].map(n=>pad(Math.floor(n))).join(':');
