@@ -6,10 +6,10 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>자정 편지</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Kalam&family=Nanum+Pen+Script&display=swap">
 <style>
 :root{color-scheme:dark;--night:#1b1426;--dusk:#51304c;--paper:#fbf6f3;--ink:#33222f;--env:#e6cbc8;--env2:#d5b1b0;--env3:#c39a9c;--seal:#a3213a;--pale:#f3e6ea;--mute:#c9b3c4;
---hand:"Nanum Pen Script","Nanum Pen","Apple SD Gothic Neo",cursive;--serif:"Gowun Batang","AppleMyungjo","Batang",serif}
+--hand:"Nanum Pen Script","Nanum Pen","Kalam","Apple SD Gothic Neo",cursive;--serif:"Gowun Batang","AppleMyungjo","Batang",serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{min-height:100%}
@@ -33,6 +33,8 @@ button.main{background:var(--seal);border-color:var(--seal);color:#fff;font-weig
 .sheet .from{justify-content:flex-end}.sheet .from input{max-width:190px;text-align:right}
 .sheet ::placeholder{color:#8a707e;opacity:1}
 .when{display:block;margin:24px 0 6px}
+.when textarea{display:block;width:100%;min-height:150px;margin-top:6px;border:1px solid #ffffff55;border-radius:8px;background:#0003;padding:10px 12px;resize:vertical;font:18px/1.7 "Kalam",var(--serif)}
+.when ::placeholder{color:var(--mute);opacity:1}
 .when input{display:block;width:100%;min-height:48px;margin-top:6px;border:1px solid #ffffff55;border-radius:8px;background:#0003;padding:8px 12px}
 small{font-size:14px;color:var(--mute);display:block}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.acts button{flex:1 1 170px}
@@ -44,15 +46,18 @@ small{font-size:14px;color:var(--mute);display:block}
 #sealed{min-height:calc(100svh - 76px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:20px}
 #clock{font-size:clamp(46px,15vw,76px);line-height:1;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";white-space:nowrap}
 #days{font-size:20px;margin-bottom:6px}
-#msg{min-height:1.6em;margin:0;font-size:18px}
+#msg{min-height:3.2em;margin:0;font-size:17px;white-space:pre-line}
+#say{min-height:3.1em;display:flex;align-items:flex-end;justify-content:center;margin:0;font:26px/1.5 "Kalam","Nanum Pen Script",var(--serif);color:#ffc9d3;text-wrap:balance}
+#say span{animation:say 3.6s both}
+@keyframes say{0%{opacity:0;transform:translateY(16px)}14%,72%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-12px)}}
 #env{position:relative;width:min(340px,84vw);aspect-ratio:17/11;padding:0;border:0;background:none;perspective:900px;margin:12px 0 4px;min-height:0;-webkit-tap-highlight-color:transparent}
 #env>*{position:absolute;display:block}
 .back{inset:0;background:#a87f86;border-radius:6px;box-shadow:0 22px 40px #0006}
 .mini{left:6%;right:6%;top:6%;bottom:6%;background:var(--paper);border-radius:3px;transition:transform 1s cubic-bezier(.2,.8,.3,1)}
 .front{inset:0;width:100%;height:100%}
-.flap{left:0;top:0;width:100%;height:62%;transform-origin:top;transition:transform .8s ease-in;backface-visibility:visible}
-.flap svg{width:100%;height:100%;display:block;overflow:visible}
-.wax{left:50%;top:60%;width:68px;height:68px;margin:-34px;transition:transform .45s,opacity .45s}
+.flap{left:0;top:0;width:100%;height:62%;transform-origin:top;transform:rotateX(var(--lift,0deg));transition:transform .8s cubic-bezier(.3,.9,.4,1);backface-visibility:visible}
+.flap svg:first-child{width:100%;height:100%;display:block;overflow:visible}
+.flap .wax{position:absolute;left:50%;top:97%;width:68px;height:68px;margin:-34px;transition:transform .45s,opacity .45s}
 .name{left:0;right:0;bottom:7%;color:var(--ink);font:27px/1.1 var(--hand);padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shake{animation:shake .5s}
 @keyframes shake{15%,55%{transform:translateX(-9px) rotate(-2.2deg)}35%,75%{transform:translateX(9px) rotate(2.2deg)}90%{transform:translateX(-3px)}}
@@ -81,15 +86,17 @@ small{font-size:14px;color:var(--mute);display:block}
 <div id="test" hidden>테스트 모드: 10초 뒤에 열립니다. 이 주소는 보내지 마세요.</div>
 <main>
   <section id="write" hidden>
-    <h1>자정에 열리는 편지</h1>
+    <h1>자정에 열리는 새해 편지</h1>
     <p class="lead">편지를 쓰고 봉인하세요. 정한 시각이 되어야 열립니다.</p>
     <div class="sheet">
       <label class="to"><input id="to" maxlength="20" autocomplete="off" placeholder="받는 사람" aria-label="받는 사람 이름"><span>에게</span></label>
       <textarea id="body" maxlength="3000" placeholder="여기에 편지를 써 주세요." aria-label="편지 본문"></textarea>
       <label class="from"><input id="from" maxlength="20" autocomplete="off" placeholder="보내는 사람" aria-label="보내는 사람 이름"><span>씀</span></label>
     </div>
-    <label class="when">열리는 시각<input id="at" type="datetime-local"></label>
-    <small>받는 사람이 있는 곳의 시간으로 이 시각에 열립니다.</small>
+    <label class="when">봉투를 누를 때마다 나올 문장<textarea id="lines" maxlength="1200" placeholder="네팔어 문장을 한 줄에 하나씩 적어 주세요."></textarea></label>
+    <small>한 번 누를 때마다 위에서부터 한 줄씩 나타났다 사라지고, 봉투가 조금씩 열립니다.</small>
+    <label class="when">열리는 시각 (한국 시간)<input id="at" type="datetime-local"></label>
+    <small>받는 사람이 어느 나라에 있어도 한국 시간으로 이 시각에 열립니다.</small>
     <p id="err" role="alert"></p>
     <div class="acts"><button class="main" id="seal">봉인하기</button></div>
     <div id="done" hidden>
@@ -106,13 +113,13 @@ small{font-size:14px;color:var(--mute);display:block}
 
   <section id="sealed" hidden>
     <h1 id="title"></h1>
+    <p id="say" role="status"></p>
     <button id="env" aria-label="봉인된 편지 열어 보기">
       <span class="back"></span>
       <span class="mini"></span>
       <svg class="front" viewBox="0 0 340 220" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 150 128Q170 142 190 128L340 6V212Q340 220 332 220H8Q0 220 0 212Z" fill="#e6cbc8"/><path d="M0 214 142 122M340 214 198 122" stroke="#c39a9c" stroke-width="1.5" fill="none"/></svg>
       <span class="name" id="envName"></span>
-      <span class="flap"><svg viewBox="0 0 340 136" preserveAspectRatio="none" aria-hidden="true"><path d="M6 0H334Q343 2 334 10L188 128Q170 142 152 128L6 10Q-3 2 6 0Z" fill="#d5b1b0"/><path d="M4 9 152 128Q170 142 188 128L336 9" stroke="#b98b90" stroke-width="2" fill="none"/></svg></span>
-      <svg class="wax" viewBox="0 0 68 68" aria-hidden="true"><path d="M34 3c8-1 12 4 18 7s11 8 11 15 3 12 0 19-8 10-14 14-11 7-18 6-13-2-18-7S4 46 4 38 2 23 7 16 17 5 34 3Z" fill="#a3213a"/><circle cx="34" cy="34" r="21" fill="#8b1830"/><path d="M34 46C22 37 22 26 29 26q4 0 5 5 1-5 5-5c7 0 7 11-5 20Z" fill="#c8435b"/></svg>
+      <span class="flap"><svg viewBox="0 0 340 136" preserveAspectRatio="none" aria-hidden="true"><path d="M6 0H334Q343 2 334 10L188 128Q170 142 152 128L6 10Q-3 2 6 0Z" fill="#d5b1b0"/><path d="M4 9 152 128Q170 142 188 128L336 9" stroke="#b98b90" stroke-width="2" fill="none"/></svg><svg class="wax" viewBox="0 0 68 68" aria-hidden="true"><path d="M34 3c8-1 12 4 18 7s11 8 11 15 3 12 0 19-8 10-14 14-11 7-18 6-13-2-18-7S4 46 4 38 2 23 7 16 17 5 34 3Z" fill="#a3213a"/><circle cx="34" cy="34" r="21" fill="#8b1830"/><path d="M34 46C22 37 22 26 29 26q4 0 5 5 1-5 5-5c7 0 7 11-5 20Z" fill="#c8435b"/></svg></span>
     </button>
     <div><div id="days" hidden></div><div id="clock" role="timer">00:00:00</div></div>
     <p id="msg" role="status"></p>
@@ -137,7 +144,6 @@ const store={get(k){try{return localStorage.getItem(k)}catch{return this.m?.[k]?
 const KEY=[77,105,100,110,49,103,72,116];
 const encode=o=>{const s=JSON.stringify(o);let b='';for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);b+=String.fromCharCode((c&255)^KEY[i%8],(c>>8)^KEY[(i+3)%8])}return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')};
 const decode=t=>{const b=atob(t.replace(/-/g,'+').replace(/_/g,'/'));let s='';for(let i=0;i<b.length/2;i++)s+=String.fromCharCode((b.charCodeAt(2*i)^KEY[i%8])|((b.charCodeAt(2*i+1)^KEY[(i+3)%8])<<8));return JSON.parse(s)};
-const local=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 /* 별 */
 const st=$('stars');
@@ -166,12 +172,16 @@ const receive=code=>{
   const id=(test?'test:':'letter:')+d.id, triesK=id+':tries', openK=id+':open', atK=id+':at';
   let target;
   if(test){target=+store.get(atK);if(!target){target=Date.now()+10000;store.set(atK,target)}}
-  else target=new Date(d.at).getTime();           // 시간대 표기가 없으므로 받는 사람 기기 시간대로 해석
-  const midnight=d.at.endsWith('T00:00'), word=midnight?'자정':'약속한 시각';
+  else target=new Date(d.at).getTime();           // +09:00이 붙어 있어 어느 나라에서든 한국 시간 기준
+  const midnight=d.at.slice(11,16)==='00:00', word=midnight?'한국 시간 자정':'약속한 시각', T=new Date(target);
+  const says=Array.isArray(d.n)?d.n:[], full=Math.max(says.length,5);
+  const abroad=T.getTimezoneOffset()!==-540;
+  const info=(midnight?'한국 시간 자정에 열려요':'시간이 되면 열려요')+(abroad?`\n이곳 시간으로는 ${T.getMonth()+1}월 ${T.getDate()}일 ${pad(T.getHours())}:${pad(T.getMinutes())}`:'');
   let tries=+store.get(triesK)||0, phase='sealed', timer;
   document.title=`${d.t}에게 온 편지`;
-  $('test').hidden=!test;$('title').textContent=`${d.t}에게 온 편지`;$('envName').textContent=`${d.t}에게`;
-  $('msg').textContent=midnight?'자정에 열려요':'시간이 되면 열려요';
+  $('test').hidden=!test;$('title').textContent=`${d.t}에게 온 새해 편지`;$('envName').textContent=`${d.t}에게`;
+  $('msg').textContent=info;
+  const lift=()=>$('env').style.setProperty('--lift',Math.min(tries/full,1)*58+'deg');lift();
 
   const show=anim=>{
     phase='open';store.set(openK,1);
@@ -181,7 +191,7 @@ const receive=code=>{
   };
   const wait=ms=>new Promise(r=>setTimeout(r,calm?0:ms));
   const unlock=async()=>{
-    phase='opening';clearTimeout(timer);$('days').hidden=true;$('clock').textContent='00:00:00';$('msg').textContent='이제 열려요';
+    phase='opening';clearTimeout(timer);$('days').hidden=true;$('clock').textContent='00:00:00';$('msg').textContent='이제 열려요';$('say').replaceChildren();
     const e=$('env');e.classList.remove('shake');
     fireworks();await wait(900);e.classList.add('crack');await wait(450);e.classList.add('open');await wait(850);e.classList.add('rise');await wait(1100);$('sealed').classList.add('gone');await wait(600);show(true);
   };
@@ -197,7 +207,8 @@ const receive=code=>{
   $('env').onclick=()=>{
     if(phase!=='sealed')return;
     if(Date.now()>=target)return tick();
-    tries++;store.set(triesK,tries);$('msg').textContent=lines[Math.min(tries,3)-1];
+    tries++;store.set(triesK,tries);lift();
+    const line=document.createElement('span');line.textContent=says.length?says[(tries-1)%says.length]:lines[Math.min(tries,3)-1];$('say').replaceChildren(line);
     const e=$('env');e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');
   };
   document.addEventListener('visibilitychange',tick);addEventListener('pageshow',tick);
@@ -206,17 +217,19 @@ const receive=code=>{
 
 const compose=()=>{
   $('write').hidden=false;
-  const n=new Date();$('at').value=local(new Date(n.getFullYear(),n.getMonth(),n.getDate()+1));
+  $('at').value=new Date(Date.now()+33*3600e3).toISOString().slice(0,10)+'T00:00';   // 한국 날짜로 내일 0시
+  const F=['to','from','body','lines'];   // 작성 중인 글은 이 기기에만 임시 저장
+  try{const o=JSON.parse(store.get('draft')||'{}');for(const k of F)$(k).value=o[k]||''}catch{}
   const web=location.protocol==='https:'||location.protocol==='http:';
   let code='',data;
   const base=location.href.split(/[?#]/)[0];
-  $('write').addEventListener('input',()=>{$('done').hidden=true});
+  $('write').addEventListener('input',()=>{$('done').hidden=true;store.set('draft',JSON.stringify(Object.fromEntries(F.map(k=>[k,$(k).value]))))});
   $('seal').onclick=()=>{
     const t=$('to').value.trim(),f=$('from').value.trim(),b=$('body').value.trim(),at=$('at').value.slice(0,16);
-    const bad=!t?['to','받는 사람 이름을 적어 주세요.']:!b?['body','편지 본문을 적어 주세요.']:!f?['from','보내는 사람 이름을 적어 주세요.']:!at||new Date(at)<=new Date()?['at','열리는 시각을 지금보다 뒤로 정해 주세요.']:0;
+    const bad=!t?['to','받는 사람 이름을 적어 주세요.']:!b?['body','편지 본문을 적어 주세요.']:!f?['from','보내는 사람 이름을 적어 주세요.']:!at||new Date(at+':00+09:00')<=new Date()?['at','열리는 시각을 지금보다 뒤로 정해 주세요.']:0;
     $('err').textContent=bad?bad[1]:'';if(bad)return $(bad[0]).focus();
-    data={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,f,b,at};code=encode(data);
-    $('doneNote').textContent=`${at.replace('T',' ')}에 열립니다. 보내기 전에 미리보기로 확인하세요.`+(web?'':' 지금은 내 컴퓨터의 파일이라 링크는 인터넷에 올린 뒤에 쓸 수 있습니다.');
+    data={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,f,b,at:at+':00+09:00',n:$('lines').value.split('\n').map(x=>x.trim()).filter(Boolean)};code=encode(data);
+    $('doneNote').textContent=`${at.replace('T',' ')}(한국 시간)에 열립니다. 보내기 전에 미리보기로 확인하세요.`+(web?'':' 지금은 내 컴퓨터의 파일이라 링크는 인터넷에 올린 뒤에 쓸 수 있습니다.');
     $('copy').hidden=!web;$('copied').textContent='';$('done').hidden=false;$('done').scrollIntoView({behavior:calm?'auto':'smooth',block:'nearest'});
   };
   $('preview').onclick=()=>{for(const k of['tries','open','at'])store.del(`test:${data.id}:${k}`);window.open(`${base}?test=1#${code}`,'_blank')};
