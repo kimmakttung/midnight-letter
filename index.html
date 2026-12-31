@@ -69,6 +69,20 @@ small{font-size:14px;color:var(--mute);display:block}
 .rise .mini{z-index:1}.rise .front{z-index:2}.rise .name{z-index:3}
 #sealed.gone{opacity:0;transform:translateY(40px);transition:.6s}
 
+/* 장난 → 진심 전환 */
+#veil{position:fixed;inset:0;background:#0b0711;opacity:0;pointer-events:none;transition:opacity 2s}
+#veil.on{opacity:.72}
+#title,#sealed>div,#msg{transition:opacity 1.6s}
+.hush #title,.hush>div,.hush #msg{opacity:0}
+.hush #say{font-size:30px;color:var(--paper)}
+.hush #say span{animation:true 3.8s ease-in-out both}
+@keyframes true{0%,100%{opacity:0}28%,76%{opacity:1}}
+.hush .wax{animation:beat 1.9s ease-in-out infinite}
+@keyframes beat{0%,40%,100%{transform:none}14%{transform:scale(1.09)}26%{transform:scale(1.02)}}
+.hush .crack .wax{animation:none;transition-duration:1s}
+.hush .flap{transition:transform 1.9s ease-in-out}
+.hush .mini{transition-duration:2s}
+
 /* 편지 */
 #letter{padding-top:3vh}
 #letter .sheet{min-height:62vh;padding-top:42px;padding-bottom:46px}
@@ -84,6 +98,7 @@ small{font-size:14px;color:var(--mute);display:block}
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
+<div id="veil"></div>
 <div id="test" hidden>테스트 모드: 10초 뒤에 열립니다. 이 주소는 보내지 마세요.</div>
 <main>
   <section id="write" hidden>
@@ -96,6 +111,8 @@ small{font-size:14px;color:var(--mute);display:block}
     </div>
     <label class="when">봉투를 누를 때마다 나올 문장<textarea id="lines" maxlength="1200" placeholder="네팔어 문장을 한 줄에 하나씩 적어 주세요."></textarea></label>
     <small>한 번 누를 때마다 위에서부터 한 줄씩 나타났다 사라지고, 봉투가 조금씩 열립니다.</small>
+    <label class="when">열리기 직전의 진지한 문장 (선택)<textarea id="last" maxlength="400" placeholder="한 줄에 하나씩, 2~3줄이 좋습니다."></textarea></label>
+    <small>폭죽이 잦아들고 화면이 어두워진 뒤, 한 줄씩 천천히 나오고 편지가 열립니다.</small>
     <label class="when">열리는 시각 (한국 시간)<input id="at" type="datetime-local"></label>
     <small>받는 사람이 어느 나라에 있어도 한국 시간으로 이 시각에 열립니다.</small>
     <p id="err" role="alert"></p>
@@ -200,7 +217,13 @@ const receive=async code=>{
   const unlock=async()=>{
     phase='opening';clearTimeout(timer);$('days').hidden=true;$('clock').textContent='00:00:00';$('msg').textContent='이제 열려요';$('say').replaceChildren();
     const e=$('env');e.classList.remove('shake');
-    fireworks();await wait(900);e.classList.add('crack');await wait(450);e.classList.add('open');await wait(850);e.classList.add('rise');await wait(1100);$('sealed').classList.add('gone');await wait(600);show(true);
+    fireworks();await wait(3900);
+    // 폭죽이 잦아들면 조용해지고, 진심을 한 줄씩 보여 준 뒤 천천히 연다
+    $('veil').classList.add('on');$('sealed').classList.add('hush');await wait(1700);
+    for(const line of Array.isArray(d.m)?d.m:[]){const el=document.createElement('span');el.textContent=line;$('say').replaceChildren(el);await new Promise(r=>setTimeout(r,3900))}
+    $('say').replaceChildren();
+    e.classList.add('crack');await wait(1000);e.classList.add('open');await wait(1900);e.classList.add('rise');await wait(2000);
+    $('sealed').classList.add('gone');await wait(600);$('veil').classList.remove('on');show(true);
   };
   const tick=()=>{
     if(phase!=='sealed')return;clearTimeout(timer);
@@ -225,9 +248,10 @@ const receive=async code=>{
 const compose=()=>{
   $('write').hidden=false;
   $('at').value=new Date(Date.now()+33*3600e3).toISOString().slice(0,10)+'T00:00';   // 한국 날짜로 내일 0시
-  const F=['to','from','body','lines'];   // 작성 중인 글은 이 기기에만 임시 저장
+  const F=['to','from','body','lines','last'];   // 작성 중인 글은 이 기기에만 임시 저장
   try{const o=JSON.parse(store.get('draft')||'{}');for(const k of F)$(k).value=o[k]||''}catch{}
   const web=location.protocol==='https:'||location.protocol==='http:';
+  const rows=k=>$(k).value.split('\n').map(x=>x.trim()).filter(Boolean);
   let code='',data;
   const base=location.href.split(/[?#]/)[0];
   $('write').addEventListener('input',()=>{$('done').hidden=true;store.set('draft',JSON.stringify(Object.fromEntries(F.map(k=>[k,$(k).value]))))});
@@ -235,7 +259,7 @@ const compose=()=>{
     const t=$('to').value.trim(),f=$('from').value.trim(),b=$('body').value.trim(),at=$('at').value.slice(0,16);
     const bad=!t?['to','받는 사람 이름을 적어 주세요.']:!b?['body','편지 본문을 적어 주세요.']:!at||new Date(at+':00+09:00')<=new Date()?['at','열리는 시각을 지금보다 뒤로 정해 주세요.']:0;
     $('err').textContent=bad?bad[1]:'';if(bad)return $(bad[0]).focus();
-    data={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,f,b,at:at+':00+09:00',n:$('lines').value.split('\n').map(x=>x.trim()).filter(Boolean)};code=await pack(data);
+    data={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,f,b,at:at+':00+09:00',n:rows('lines'),m:rows('last')};code=await pack(data);
     $('doneNote').textContent=`${at.replace('T',' ')}(한국 시간)에 열립니다. 보내기 전에 미리보기로 확인하세요.`+(web?'':' 지금은 내 컴퓨터의 파일이라 링크는 인터넷에 올린 뒤에 쓸 수 있습니다.');
     $('copy').hidden=!web;$('copied').textContent='';$('done').hidden=false;$('done').scrollIntoView({behavior:calm?'auto':'smooth',block:'nearest'});
   };
