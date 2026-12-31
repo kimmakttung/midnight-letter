@@ -90,8 +90,8 @@ small{font-size:14px;color:var(--mute);display:block}
     <p class="lead">편지를 쓰고 봉인하세요. 정한 시각이 되어야 열립니다.</p>
     <div class="sheet">
       <label class="to"><input id="to" maxlength="20" autocomplete="off" placeholder="받는 사람" aria-label="받는 사람 이름"><span>에게</span></label>
-      <textarea id="body" maxlength="3000" placeholder="여기에 편지를 써 주세요." aria-label="편지 본문"></textarea>
-      <label class="from"><input id="from" maxlength="20" autocomplete="off" placeholder="보내는 사람" aria-label="보내는 사람 이름"><span>씀</span></label>
+      <textarea id="body" maxlength="12000" placeholder="여기에 편지를 써 주세요." aria-label="편지 본문"></textarea>
+      <label class="from"><input id="from" maxlength="20" autocomplete="off" placeholder="보내는 사람 (선택)" aria-label="보내는 사람 이름"><span>씀</span></label>
     </div>
     <label class="when">봉투를 누를 때마다 나올 문장<textarea id="lines" maxlength="1200" placeholder="네팔어 문장을 한 줄에 하나씩 적어 주세요."></textarea></label>
     <small>한 번 누를 때마다 위에서부터 한 줄씩 나타났다 사라지고, 봉투가 조금씩 열립니다.</small>
@@ -145,6 +145,12 @@ const KEY=[77,105,100,110,49,103,72,116];
 const encode=o=>{const s=JSON.stringify(o);let b='';for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);b+=String.fromCharCode((c&255)^KEY[i%8],(c>>8)^KEY[(i+3)%8])}return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')};
 const decode=t=>{const b=atob(t.replace(/-/g,'+').replace(/_/g,'/'));let s='';for(let i=0;i<b.length/2;i++)s+=String.fromCharCode((b.charCodeAt(2*i)^KEY[i%8])|((b.charCodeAt(2*i+1)^KEY[(i+3)%8])<<8));return JSON.parse(s)};
 
+/* 긴 편지는 압축해 링크를 줄인다. 앞의 "z."이 압축 표시 */
+const pipe=async(bytes,t)=>new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(t)).arrayBuffer());
+const xor=u=>u.map((x,i)=>x^KEY[i%8]);
+const pack=async o=>{try{const u=xor(await pipe(new TextEncoder().encode(JSON.stringify(o)),new CompressionStream('deflate-raw')));let b='';for(const x of u)b+=String.fromCharCode(x);return 'z.'+btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')}catch{return encode(o)}};
+const unpack=async t=>{if(!t.startsWith('z.'))return decode(t);const b=atob(t.slice(2).replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(await pipe(xor(Uint8Array.from(b,c=>c.charCodeAt(0))),new DecompressionStream('deflate-raw'))))};
+
 /* 별 */
 const st=$('stars');
 const stars=()=>{const r=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;st.width=w*r;st.height=h*r;const c=st.getContext('2d');c.scale(r,r);let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<90;i++){c.globalAlpha=.25+rnd()*.6;c.fillStyle='#f3e6ea';c.beginPath();c.arc(rnd()*w,rnd()*h*.75,.5+rnd()*1.1,0,7);c.fill()}};
@@ -167,8 +173,8 @@ const fireworks=()=>{
   };requestAnimationFrame(step);
 };
 
-const receive=code=>{
-  let d;try{d=decode(code);if(!d.b||!d.at)throw 0}catch{$('sealed').hidden=false;$('env').hidden=$('clock').hidden=true;$('title').textContent='편지를 읽을 수 없어요';$('msg').textContent='링크가 중간에 잘렸을 수 있어요. 보낸 사람에게 다시 받아 주세요.';return}
+const receive=async code=>{
+  let d;try{d=await unpack(code);if(!d.b||!d.at)throw 0}catch{$('sealed').hidden=false;$('env').hidden=$('clock').hidden=true;$('title').textContent='편지를 읽을 수 없어요';$('msg').textContent='링크가 중간에 잘렸을 수 있어요. 보낸 사람에게 다시 받아 주세요.';return}
   const id=(test?'test:':'letter:')+d.id, triesK=id+':tries', openK=id+':open', atK=id+':at';
   let target;
   if(test){target=+store.get(atK);if(!target){target=Date.now()+10000;store.set(atK,target)}}
@@ -224,11 +230,11 @@ const compose=()=>{
   let code='',data;
   const base=location.href.split(/[?#]/)[0];
   $('write').addEventListener('input',()=>{$('done').hidden=true;store.set('draft',JSON.stringify(Object.fromEntries(F.map(k=>[k,$(k).value]))))});
-  $('seal').onclick=()=>{
+  $('seal').onclick=async()=>{
     const t=$('to').value.trim(),f=$('from').value.trim(),b=$('body').value.trim(),at=$('at').value.slice(0,16);
-    const bad=!t?['to','받는 사람 이름을 적어 주세요.']:!b?['body','편지 본문을 적어 주세요.']:!f?['from','보내는 사람 이름을 적어 주세요.']:!at||new Date(at+':00+09:00')<=new Date()?['at','열리는 시각을 지금보다 뒤로 정해 주세요.']:0;
+    const bad=!t?['to','받는 사람 이름을 적어 주세요.']:!b?['body','편지 본문을 적어 주세요.']:!at||new Date(at+':00+09:00')<=new Date()?['at','열리는 시각을 지금보다 뒤로 정해 주세요.']:0;
     $('err').textContent=bad?bad[1]:'';if(bad)return $(bad[0]).focus();
-    data={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,f,b,at:at+':00+09:00',n:$('lines').value.split('\n').map(x=>x.trim()).filter(Boolean)};code=encode(data);
+    data={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,f,b,at:at+':00+09:00',n:$('lines').value.split('\n').map(x=>x.trim()).filter(Boolean)};code=await pack(data);
     $('doneNote').textContent=`${at.replace('T',' ')}(한국 시간)에 열립니다. 보내기 전에 미리보기로 확인하세요.`+(web?'':' 지금은 내 컴퓨터의 파일이라 링크는 인터넷에 올린 뒤에 쓸 수 있습니다.');
     $('copy').hidden=!web;$('copied').textContent='';$('done').hidden=false;$('done').scrollIntoView({behavior:calm?'auto':'smooth',block:'nearest'});
   };
