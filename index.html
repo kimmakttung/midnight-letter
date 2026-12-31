@@ -49,8 +49,9 @@ small{font-size:14px;color:var(--mute);display:block}
 #days{font-size:20px;margin-bottom:6px}
 #msg{min-height:3.2em;margin:0;font-size:17px;white-space:pre-line}
 #say{min-height:3.1em;display:flex;align-items:flex-end;justify-content:center;margin:0;font:26px/1.5 "Kalam","Nanum Pen Script",var(--serif);color:#ffc9d3;text-wrap:balance}
-#say span{animation:say 3.6s both}
-@keyframes say{0%{opacity:0;transform:translateY(16px)}14%,72%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-12px)}}
+#say span{animation:sayIn .5s both,sayOut 1s 29s forwards}   /* 누른 문장은 30초 동안 보인다 */
+@keyframes sayIn{from{opacity:0;transform:translateY(16px)}}
+@keyframes sayOut{to{opacity:0;transform:translateY(-12px)}}
 #env{position:relative;width:min(340px,84vw);aspect-ratio:17/11;padding:0;border:0;background:none;perspective:900px;margin:12px 0 4px;min-height:0;-webkit-tap-highlight-color:transparent}
 #env>*{position:absolute;display:block}
 .back{inset:0;background:#a87f86;border-radius:6px;box-shadow:0 22px 40px #0006}
